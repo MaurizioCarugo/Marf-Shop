@@ -1,0 +1,94 @@
+-- 1. Creazione del database
+CREATE DATABASE IF NOT EXISTS marf 
+CHARACTER SET utf8mb4 
+COLLATE utf8mb4_unicode_ci;
+
+-- 2. Selezione del database
+USE marf;
+
+-- 3. Tabella user (Supporto login Locale e Google OAuth2)
+CREATE TABLE user (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    password VARCHAR(255) NULL, -- Nullabile per chi accede tramite Google
+    provider VARCHAR(50) NOT NULL DEFAULT 'LOCAL', -- 'LOCAL' o 'GOOGLE'
+    google_id VARCHAR(255) NULL UNIQUE, -- ID univoco di Google
+    role VARCHAR(50) NOT NULL DEFAULT 'ROLE_USER', -- ROLE_USER o ROLE_ADMIN
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 4. Tabella product (Catalogo modelli di borse)
+CREATE TABLE product (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    variant VARCHAR(255) NULL,
+    description TEXT NULL,
+    price DECIMAL(10, 2) NOT NULL,
+    category VARCHAR(100) NOT NULL,
+    image_path VARCHAR(500) NULL,
+    is_customizable BOOLEAN DEFAULT TRUE
+);
+
+-- 5. Tabella stock (Gestione delle singole unità fisiche o slot in magazzino)
+CREATE TABLE stock (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    product_id BIGINT NOT NULL,
+    status VARCHAR(50) NOT NULL DEFAULT 'available', -- 'available', 'commissioned', 'sold', 'removed'
+    date_added TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (product_id) REFERENCES product(id) ON DELETE CASCADE
+);
+
+-- 6. Tabella order (Ordini effettuati - protetta da backtick perché parola riservata)
+CREATE TABLE `order` (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    delivery_type VARCHAR(50) NOT NULL,
+    total DECIMAL(10, 2) NOT NULL, -- Totale bloccato al momento dell'acquisto
+    FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE
+);
+
+-- 7. Tabella order_item (Dettaglio prodotti associati all'ordine)
+CREATE TABLE order_item (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    order_id BIGINT NOT NULL,
+    product_id BIGINT NOT NULL,
+    quantity INT NOT NULL DEFAULT 1,
+    unit_price DECIMAL(10, 2) NOT NULL, -- Prezzo congelato al momento dell'acquisto
+    FOREIGN KEY (order_id) REFERENCES `order`(id) ON DELETE CASCADE,
+    FOREIGN KEY (product_id) REFERENCES product(id) ON DELETE CASCADE
+);
+
+-- 8. Tabella wishlist (Preferiti degli utenti)
+CREATE TABLE wishlist (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    product_id BIGINT NOT NULL,
+    date_added TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE,
+    FOREIGN KEY (product_id) REFERENCES product(id) ON DELETE CASCADE,
+    CONSTRAINT unique_user_product_wishlist UNIQUE (user_id, product_id)
+);
+
+-- 9. Tabella basket (Carrello della spesa)
+CREATE TABLE basket (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    product_id BIGINT NOT NULL,
+    quantity INT NOT NULL DEFAULT 1,
+    FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE,
+    FOREIGN KEY (product_id) REFERENCES product(id) ON DELETE CASCADE,
+    CONSTRAINT unique_user_product_basket UNIQUE (user_id, product_id)
+);
+
+-- 10. Tabella notification_request ("Notifica quando disponibile")
+CREATE TABLE notification_request (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    product_id BIGINT NOT NULL,
+    notified BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE,
+    FOREIGN KEY (product_id) REFERENCES product(id) ON DELETE CASCADE
+);
