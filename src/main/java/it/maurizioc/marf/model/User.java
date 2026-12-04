@@ -42,6 +42,9 @@ public class User {
     @Column(nullable = false, length = 50)
     private String role = "ROLE_USER";
 
+    @Column(name = "email_verified", nullable = false, columnDefinition = "boolean not null default true")
+    private boolean emailVerified = true;
+
     @Column(name = "created_at", columnDefinition = "TIMESTAMP DEFAULT CURRENT_TIMESTAMP")
     private LocalDateTime createdAt;
 }

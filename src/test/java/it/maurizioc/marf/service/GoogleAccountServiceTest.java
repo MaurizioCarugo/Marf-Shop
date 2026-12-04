@@ -3,6 +3,7 @@ package it.maurizioc.marf.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -32,7 +33,7 @@ class GoogleAccountServiceTest {
     @Test
     void createsFirstGoogleAccountAsRegularUser() {
         when(userRepository.findByGoogleId("google-sub")).thenReturn(Optional.empty());
-        when(userRepository.findByEmail("new@example.test")).thenReturn(Optional.empty());
+        when(userRepository.findByEmailIgnoreCase("new@example.test")).thenReturn(Optional.empty());
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         User account = googleAccountService.synchronizeAccount(
@@ -43,6 +44,7 @@ class GoogleAccountServiceTest {
         assertEquals("GOOGLE", account.getProvider());
         assertEquals("google-sub", account.getGoogleId());
         assertEquals("ROLE_USER", account.getRole());
+        assertTrue(account.isEmailVerified());
         assertNull(account.getPassword());
     }
 
@@ -55,7 +57,7 @@ class GoogleAccountServiceTest {
         existing.setPassword("$2a$10$bcrypt-hash");
         existing.setRole("ROLE_ADMIN");
         when(userRepository.findByGoogleId("google-sub")).thenReturn(Optional.empty());
-        when(userRepository.findByEmail("existing@example.test")).thenReturn(Optional.of(existing));
+        when(userRepository.findByEmailIgnoreCase("existing@example.test")).thenReturn(Optional.of(existing));
         when(userRepository.save(existing)).thenReturn(existing);
 
         User linked = googleAccountService.synchronizeAccount(
@@ -66,6 +68,7 @@ class GoogleAccountServiceTest {
         assertEquals("LOCAL", linked.getProvider());
         assertEquals("$2a$10$bcrypt-hash", linked.getPassword());
         assertEquals("google-sub", linked.getGoogleId());
+        assertTrue(linked.isEmailVerified());
     }
 
     @Test
@@ -74,7 +77,7 @@ class GoogleAccountServiceTest {
                 "google-sub", "new@example.test", "New Customer", false));
 
         verify(userRepository, never()).findByGoogleId(any());
-        verify(userRepository, never()).findByEmail(any());
+        verify(userRepository, never()).findByEmailIgnoreCase(any());
     }
 
     @Test
@@ -85,7 +88,7 @@ class GoogleAccountServiceTest {
         existing.setGoogleId("other-sub");
         existing.setRole("ROLE_USER");
         when(userRepository.findByGoogleId("google-sub")).thenReturn(Optional.empty());
-        when(userRepository.findByEmail("existing@example.test")).thenReturn(Optional.of(existing));
+        when(userRepository.findByEmailIgnoreCase("existing@example.test")).thenReturn(Optional.of(existing));
 
         assertThrows(OAuth2AuthenticationException.class, () -> googleAccountService.synchronizeAccount(
                 "google-sub", "existing@example.test", "Customer", true));
@@ -104,7 +107,7 @@ class GoogleAccountServiceTest {
         conflictingAccount.setId(8L);
         conflictingAccount.setEmail("new@example.test");
         when(userRepository.findByGoogleId("google-sub")).thenReturn(Optional.of(linkedAccount));
-        when(userRepository.findByEmail("new@example.test")).thenReturn(Optional.of(conflictingAccount));
+        when(userRepository.findByEmailIgnoreCase("new@example.test")).thenReturn(Optional.of(conflictingAccount));
 
         assertThrows(OAuth2AuthenticationException.class, () -> googleAccountService.synchronizeAccount(
                 "google-sub", "new@example.test", "Customer", true));

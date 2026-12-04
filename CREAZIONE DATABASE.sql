@@ -15,7 +15,22 @@ CREATE TABLE user (
     provider VARCHAR(50) NOT NULL DEFAULT 'LOCAL', -- 'LOCAL' o 'GOOGLE'
     google_id VARCHAR(255) NULL UNIQUE, -- ID univoco di Google
     role VARCHAR(50) NOT NULL DEFAULT 'ROLE_USER', -- ROLE_USER o ROLE_ADMIN
+    email_verified BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 3a. Token monouso per verifica email e recupero password
+CREATE TABLE account_action_token (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    purpose VARCHAR(32) NOT NULL,
+    token_hash CHAR(64) NOT NULL UNIQUE,
+    created_at TIMESTAMP NOT NULL,
+    expires_at TIMESTAMP NOT NULL,
+    consumed_at TIMESTAMP NULL,
+    CONSTRAINT fk_account_action_token_user
+        FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE,
+    INDEX idx_account_action_token_user_purpose_created (user_id, purpose, created_at)
 );
 
 -- 4. Tabella product (Catalogo modelli di borse)

@@ -26,7 +26,7 @@ public class LocalUserDetailsService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        User user = userRepository.findByEmail(email.trim())
+        User user = userRepository.findByEmailIgnoreCase(email.trim())
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
         if (!SUPPORTED_ROLES.contains(user.getRole())) {
             throw new UsernameNotFoundException("User has an unsupported role");
@@ -34,6 +34,7 @@ public class LocalUserDetailsService implements UserDetailsService {
 
         String password = user.getPassword() == null ? "" : user.getPassword();
         boolean localAccountWithBcryptPassword = "LOCAL".equals(user.getProvider())
+                && user.isEmailVerified()
                 && BCRYPT_HASH.matcher(password).matches();
         return org.springframework.security.core.userdetails.User.withUsername(user.getEmail())
                 .password(password)

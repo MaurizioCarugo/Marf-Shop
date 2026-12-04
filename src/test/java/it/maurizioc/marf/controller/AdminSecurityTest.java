@@ -147,7 +147,7 @@ class AdminSecurityTest {
         user.setPassword(passwordEncoder.encode("local-password"));
         user.setProvider("LOCAL");
         user.setRole("ROLE_USER");
-        when(userRepository.findByEmail("shopper@example.test")).thenReturn(java.util.Optional.of(user));
+        when(userRepository.findByEmailIgnoreCase("shopper@example.test")).thenReturn(java.util.Optional.of(user));
 
         mockMvc.perform(post("/login")
                         .with(csrf())

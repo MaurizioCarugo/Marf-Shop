@@ -105,6 +105,10 @@ breaks are escaped.
 | Administration | `/admin` | `ROLE_ADMIN` |
 | Administrative CSV reports | `/admin/reports/{orders,sales,stock}.csv` | `ROLE_ADMIN` |
 | Local login | `/login` | Public |
+| Local registration | `POST /api/auth/register` | Public, CSRF protected |
+| Email verification | `POST /api/auth/verify-email` | Public, CSRF protected |
+| Password reset request | `POST /api/auth/password-reset/request` | Public, CSRF protected |
+| Password reset completion | `POST /api/auth/password-reset/confirm` | Public, CSRF protected |
 
 Spring Security also exposes the Google login entry point as
 `/oauth2/authorization/google` when OAuth2 is configured.
@@ -115,7 +119,7 @@ The MySQL database is managed by JPA with `spring.jpa.hibernate.ddl-auto=update`
 
 Main entities:
 
-- `User`: local or Google accounts, email, BCrypt password, provider and role.
+- `User`: local or Google accounts, verified email state, BCrypt password, provider and role.
 - `Product`: catalog model, variant, description, price, category and image.
 - `Stock`: physical inventory or commission slot with status `available`,
   `commissioned`, `sold` or `removed`.
@@ -123,6 +127,7 @@ Main entities:
 - `Basket`: user basket and quantities.
 - `Wishlist`: unique user/product favorites.
 - `NotificationRequest`: user subscriptions for product availability.
+- `AccountActionToken`: hashed, expiring email-verification and password-reset tokens.
 - `CommissionQueueLock`: database row used to serialize commission queue operations.
 
 `CREAZIONE DATABASE.sql` contains a reference SQL schema. It creates the database
@@ -219,14 +224,59 @@ The application supports local authentication and Google OpenID Connect.
 ### Local accounts
 
 - Passwords are stored with BCrypt.
-- The project does not expose registration or password-reset flows.
-- Local accounts must be provisioned in the `user` table or through a trusted
-  administrator process.
+- New local accounts can register using the API below and must verify their
+  email address before local sign-in is enabled.
+- Registrations always receive `ROLE_USER`; the public API cannot create
+  administrator accounts.
 - A local account must use `provider=LOCAL` and a role of `ROLE_USER` or
   `ROLE_ADMIN`.
 - Plaintext or unsupported password values cannot be used for authentication.
+- Passwords must contain at least 12 characters and no more than 72 UTF-8 bytes.
+- Existing accounts remain verified when the `email_verified` column is added.
 
 The role `ROLE_ADMIN` is required for all routes below `/admin`.
+
+### Registration and password reset API
+
+These are JSON endpoints; no HTML pages are included. POST requests remain
+protected by Spring Security CSRF, so browser clients must send a valid CSRF
+token.
+
+Register with `POST /api/auth/register`:
+
+```json
+{"name":"Person","email":"person@example.test","password":"a long password"}
+```
+
+The API responds with HTTP 202 and a generic message. If the address is new, it
+sends a verification token by email. Submit it to `POST /api/auth/verify-email`:
+
+```json
+{"token":"token-from-email"}
+```
+
+Request a password reset with `POST /api/auth/password-reset/request`:
+
+```json
+{"email":"person@example.test"}
+```
+
+The response is the same whether or not a verified local account exists. A
+reset token is emailed only for verified `LOCAL` accounts; Google accounts
+continue to use Google Sign-In. Complete the reset with
+`POST /api/auth/password-reset/confirm`:
+
+```json
+{"token":"token-from-email","newPassword":"a different long password"}
+```
+
+Tokens are random, single-use, and stored only as hashes. Verification tokens
+expire after 24 hours; reset tokens expire after 30 minutes. Email sends to the
+same account and purpose are throttled for 60 seconds. Override these defaults
+with `AUTH_VERIFICATION_TOKEN_TTL_HOURS`,
+`AUTH_PASSWORD_RESET_TOKEN_TTL_MINUTES`, and
+`AUTH_EMAIL_COOLDOWN_SECONDS`. SMTP uses the settings documented under
+[Restock notification email](#restock-notification-email).
 
 ### Google OpenID Connect
 

@@ -33,16 +33,17 @@ public class GoogleAccountService {
                 .orElse(null);
         if (linkedAccount != null) {
             ensureSupportedRole(linkedAccount);
-            userRepository.findByEmail(normalizedEmail)
+            userRepository.findByEmailIgnoreCase(normalizedEmail)
                     .filter(existing -> !existing.getId().equals(linkedAccount.getId()))
                     .ifPresent(existing -> {
                         throw authenticationFailure("Google email is already assigned to another account");
                     });
             linkedAccount.setEmail(normalizedEmail);
+            linkedAccount.setEmailVerified(true);
             return userRepository.save(linkedAccount);
         }
 
-        User existingAccount = userRepository.findByEmail(normalizedEmail)
+        User existingAccount = userRepository.findByEmailIgnoreCase(normalizedEmail)
                 .orElse(null);
         if (existingAccount != null) {
             ensureSupportedRole(existingAccount);
@@ -50,6 +51,7 @@ public class GoogleAccountService {
                 throw authenticationFailure("Google account does not match the linked account");
             }
             existingAccount.setGoogleId(subject);
+            existingAccount.setEmailVerified(true);
             return userRepository.save(existingAccount);
         }
 
@@ -59,6 +61,7 @@ public class GoogleAccountService {
         newAccount.setProvider("GOOGLE");
         newAccount.setGoogleId(subject);
         newAccount.setRole("ROLE_USER");
+        newAccount.setEmailVerified(true);
         newAccount.setCreatedAt(LocalDateTime.now());
         return userRepository.save(newAccount);
     }

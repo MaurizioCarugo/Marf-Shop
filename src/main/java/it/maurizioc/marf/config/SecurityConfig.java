@@ -22,6 +22,7 @@ public class SecurityConfig {
             ObjectProvider<GoogleOidcUserService> googleOidcUserService) throws Exception {
         http.authorizeHttpRequests(authorize -> authorize
                 .requestMatchers("/admin", "/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers(
                         "/basket", "/basket/**",
                         "/wishlist", "/wishlist/**",

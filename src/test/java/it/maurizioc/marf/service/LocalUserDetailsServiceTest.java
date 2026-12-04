@@ -35,7 +35,7 @@ class LocalUserDetailsServiceTest {
         user.setPassword(passwordEncoder.encode("correct-password"));
         user.setProvider("LOCAL");
         user.setRole("ROLE_ADMIN");
-        when(userRepository.findByEmail("admin@example.test")).thenReturn(Optional.of(user));
+        when(userRepository.findByEmailIgnoreCase("admin@example.test")).thenReturn(Optional.of(user));
 
         UserDetails details = localUserDetailsService.loadUserByUsername("admin@example.test");
 
@@ -52,7 +52,7 @@ class LocalUserDetailsServiceTest {
         user.setPassword("old-plaintext");
         user.setProvider("LOCAL");
         user.setRole("ROLE_USER");
-        when(userRepository.findByEmail("legacy@example.test")).thenReturn(Optional.of(user));
+        when(userRepository.findByEmailIgnoreCase("legacy@example.test")).thenReturn(Optional.of(user));
 
         UserDetails details = localUserDetailsService.loadUserByUsername("legacy@example.test");
 
@@ -65,9 +65,24 @@ class LocalUserDetailsServiceTest {
         user.setEmail("google@example.test");
         user.setProvider("GOOGLE");
         user.setRole("ROLE_USER");
-        when(userRepository.findByEmail("google@example.test")).thenReturn(Optional.of(user));
+        when(userRepository.findByEmailIgnoreCase("google@example.test")).thenReturn(Optional.of(user));
 
         UserDetails details = localUserDetailsService.loadUserByUsername("google@example.test");
+
+        assertFalse(details.isEnabled());
+    }
+
+    @Test
+    void disablesLocalAccountUntilEmailIsVerified() {
+        User user = new User();
+        user.setEmail("pending@example.test");
+        user.setPassword(passwordEncoder.encode("correct-password"));
+        user.setProvider("LOCAL");
+        user.setRole("ROLE_USER");
+        user.setEmailVerified(false);
+        when(userRepository.findByEmailIgnoreCase("pending@example.test")).thenReturn(Optional.of(user));
+
+        UserDetails details = localUserDetailsService.loadUserByUsername("pending@example.test");
 
         assertFalse(details.isEnabled());
     }
