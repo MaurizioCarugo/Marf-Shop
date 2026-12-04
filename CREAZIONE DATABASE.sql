@@ -34,6 +34,7 @@ CREATE TABLE product (
 CREATE TABLE stock (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     product_id BIGINT NOT NULL,
+    order_item_id BIGINT NULL,
     status VARCHAR(50) NOT NULL DEFAULT 'available', -- 'available', 'commissioned', 'sold', 'removed'
     date_added TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (product_id) REFERENCES product(id) ON DELETE CASCADE
@@ -59,6 +60,16 @@ CREATE TABLE order_item (
     FOREIGN KEY (order_id) REFERENCES `order`(id) ON DELETE CASCADE,
     FOREIGN KEY (product_id) REFERENCES product(id) ON DELETE CASCADE
 );
+
+ALTER TABLE stock
+    ADD CONSTRAINT fk_stock_order_item
+    FOREIGN KEY (order_item_id) REFERENCES order_item(id) ON DELETE SET NULL;
+
+-- Riga singleton usata per serializzare le prenotazioni della coda commissioni.
+CREATE TABLE commission_queue_lock (
+    id BIGINT PRIMARY KEY
+);
+INSERT INTO commission_queue_lock (id) VALUES (1);
 
 -- 8. Tabella wishlist (Preferiti degli utenti)
 CREATE TABLE wishlist (

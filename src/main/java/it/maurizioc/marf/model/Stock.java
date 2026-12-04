@@ -39,6 +39,10 @@ public class Stock {
     // Riferimento all'entità Product a cui appartiene questo pezzo o slot
     private Product product;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "order_item_id")
+    private OrderItem orderItem;
+
     // Configura la colonna "status" come obbligatoria (NOT NULL) nel database
     @Column(nullable = false)
     // Stato dell'unità/slot (es. available, commissioned, sold, removed) con valore predefinito "available"
