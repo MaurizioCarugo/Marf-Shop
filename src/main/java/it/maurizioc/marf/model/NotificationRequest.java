@@ -37,6 +37,15 @@ public class NotificationRequest {
     @Column(nullable = false)
     private boolean notified = false;
 
+    @Column(name = "delivery_attempts", nullable = false, columnDefinition = "integer not null default 0")
+    private int deliveryAttempts;
+
+    @Column(name = "next_attempt_at")
+    private LocalDateTime nextAttemptAt;
+
+    @Column(name = "last_error", length = 1000)
+    private String lastError;
+
     @Column(name = "created_at", columnDefinition = "TIMESTAMP DEFAULT CURRENT_TIMESTAMP")
     private LocalDateTime createdAt;
 }

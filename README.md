@@ -55,6 +55,8 @@ rendering the referenced pages is pending the creation of the HTML templates.
 
 - Allow authenticated users to subscribe to back-in-stock notifications.
 - Store notification requests per user and product.
+- Email subscribers after stock becomes available; retry failed delivery up to
+  the configured maximum number of attempts.
 
 ### Administration
 
@@ -254,6 +256,27 @@ SPRING_JPA_HIBERNATE_DDL_AUTO
 
 The repository currently contains development credentials for local use. They
 should be replaced or overridden for deployed environments.
+
+### Restock notification email
+
+Configure SMTP with environment variables before expecting restock emails to be
+delivered:
+
+```text
+SMTP_HOST
+SMTP_PORT
+SMTP_USERNAME
+SMTP_PASSWORD
+SMTP_FROM
+SMTP_AUTH
+SMTP_STARTTLS_ENABLE
+```
+
+By default, the application attempts to use `localhost:25`. Failed sends are
+retried every 60 seconds, up to five attempts. Override these defaults with
+`NOTIFICATION_RETRY_INTERVAL_MS` and `NOTIFICATION_MAX_ATTEMPTS`. A request is
+marked as notified only after the email sender accepts it; SMTP cannot guarantee
+exactly-once delivery if the database update fails after a successful send.
 
 ## Project structure
 

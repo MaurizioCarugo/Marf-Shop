@@ -1,10 +1,13 @@
 package it.maurizioc.marf.service;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.Set;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,14 +30,17 @@ public class StockService {
     private final StockRepository stockRepository;
     private final ProductRepository productRepository;
     private final CommissionQueueLockRepository queueLockRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public StockService(
             StockRepository stockRepository,
             ProductRepository productRepository,
-            CommissionQueueLockRepository queueLockRepository) {
+            CommissionQueueLockRepository queueLockRepository,
+            ApplicationEventPublisher eventPublisher) {
         this.stockRepository = stockRepository;
         this.productRepository = productRepository;
         this.queueLockRepository = queueLockRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional(readOnly = true)
@@ -80,7 +86,9 @@ public class StockService {
             stock.setStatus(AVAILABLE);
             stockUnits.add(stock);
         }
-        return stockRepository.saveAll(stockUnits);
+        List<Stock> savedStock = stockRepository.saveAll(stockUnits);
+        eventPublisher.publishEvent(new StockAvailabilityEvent(productId));
+        return savedStock;
     }
 
     @Transactional
@@ -156,15 +164,19 @@ public class StockService {
     void releaseForCancelledOrder(Long orderId) {
         lockCommissionQueue();
         List<Stock> orderStock = stockRepository.findByOrderItem_Order_Id(orderId);
+        Set<Long> newlyAvailableProductIds = new LinkedHashSet<>();
         for (Stock stock : orderStock) {
             if (SOLD.equals(stock.getStatus())) {
                 stock.setStatus(AVAILABLE);
                 stock.setOrderItem(null);
+                newlyAvailableProductIds.add(stock.getProduct().getId());
             } else if (COMMISSIONED.equals(stock.getStatus())) {
                 stock.setStatus(REMOVED);
             }
         }
         stockRepository.saveAll(orderStock);
+        newlyAvailableProductIds.forEach(productId ->
+                eventPublisher.publishEvent(new StockAvailabilityEvent(productId)));
     }
 
     private void requirePositiveQuantity(int quantity) {
