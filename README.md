@@ -56,3 +56,17 @@ Bash
 (On Windows PowerShell, use .\mvnw.cmd spring-boot:run.)
 
 Open your browser and access the application at: http://localhost:8080
+
+### Authentication
+
+The application supports both local accounts and Google OpenID Connect. Local accounts authenticate with their email and a BCrypt password hash in the `user` table; provision them with `provider=LOCAL` and a supported role (`ROLE_USER` or `ROLE_ADMIN`). Plaintext and other non-BCrypt password values are disabled and must be reset. This project does not expose local account registration or password-reset flows.
+
+To enable Google sign-in, create an OAuth 2.0 **Web application** client in Google Cloud and set these environment variables before starting the application:
+
+- `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENT_ID`
+- `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENT_SECRET`
+- `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_SCOPE` to `openid,email,profile`
+
+For local development, add `http://localhost:8080/login/oauth2/code/google` as an authorized redirect URI in Google Cloud. Spring Security exposes the sign-in entry point at `/oauth2/authorization/google`; when the client registration is configured, its generated `/login` page shows the Google option. Do not commit the client secret to the repository.
+
+Google accounts must return a verified email. On first sign-in, a verified email matching an existing account links that account while preserving its role; otherwise a new `ROLE_USER` account is created. Existing `ROLE_ADMIN` assignments are preserved when linking, but new Google accounts are never admins. Assign admin roles only through a trusted operator process.
