@@ -47,6 +47,7 @@ CREATE TABLE `order` (
     date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     delivery_type VARCHAR(50) NOT NULL,
     total DECIMAL(10, 2) NOT NULL, -- Totale bloccato al momento dell'acquisto
+    status VARCHAR(30) NOT NULL DEFAULT 'PENDING',
     FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE
 );
 

@@ -52,6 +52,21 @@ public class StockService {
         return stockRepository.findByProduct_IdAndStatusOrderByDateAddedAsc(productId, AVAILABLE);
     }
 
+    @Transactional(readOnly = true)
+    public List<Stock> getAvailableStock() {
+        return stockRepository.findByStatusOrderByDateAddedAsc(AVAILABLE);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Stock> getCommissionedStock() {
+        return stockRepository.findByStatusOrderByDateAddedAsc(COMMISSIONED);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Stock> getAllStock() {
+        return stockRepository.findAllByOrderByDateAddedAsc();
+    }
+
     @Transactional
     public List<Stock> addAvailableStock(Long productId, int quantity) {
         requirePositiveQuantity(quantity);
@@ -136,6 +151,20 @@ public class StockService {
             stockUnits.add(stock);
         }
         return stockRepository.saveAll(stockUnits);
+    }
+
+    void releaseForCancelledOrder(Long orderId) {
+        lockCommissionQueue();
+        List<Stock> orderStock = stockRepository.findByOrderItem_Order_Id(orderId);
+        for (Stock stock : orderStock) {
+            if (SOLD.equals(stock.getStatus())) {
+                stock.setStatus(AVAILABLE);
+                stock.setOrderItem(null);
+            } else if (COMMISSIONED.equals(stock.getStatus())) {
+                stock.setStatus(REMOVED);
+            }
+        }
+        stockRepository.saveAll(orderStock);
     }
 
     private void requirePositiveQuantity(int quantity) {

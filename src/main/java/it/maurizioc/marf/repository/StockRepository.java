@@ -19,7 +19,11 @@ public interface StockRepository extends JpaRepository<Stock, Long> {
 
     List<Stock> findByStatusOrderByDateAddedAsc(String status);
 
+    List<Stock> findAllByOrderByDateAddedAsc();
+
     List<Stock> findByProduct_IdAndStatusOrderByDateAddedAsc(Long productId, String status);
+
+    List<Stock> findByOrderItem_Order_Id(Long orderId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select stock from Stock stock where stock.product.id = :productId "

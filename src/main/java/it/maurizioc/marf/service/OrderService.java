@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import it.maurizioc.marf.model.Basket;
 import it.maurizioc.marf.model.Order;
 import it.maurizioc.marf.model.OrderItem;
+import it.maurizioc.marf.model.OrderStatus;
 import it.maurizioc.marf.model.Product;
 import it.maurizioc.marf.model.Stock;
 import it.maurizioc.marf.model.User;
@@ -134,6 +135,43 @@ public class OrderService {
         return new OrderPlacementResult(order, lineResults);
     }
 
+    @Transactional
+    public Order createCommissionOrder(Long userId, Long productId, int quantity, String deliveryType) {
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("Quantity must be greater than zero");
+        }
+        if (deliveryType == null || deliveryType.isBlank() || deliveryType.trim().length() > 50) {
+            throw new IllegalArgumentException("Delivery type is required and must be at most 50 characters");
+        }
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new NoSuchElementException("User not found: " + userId));
+        Product product = productRepository.findByIdForUpdate(productId)
+                .orElseThrow(() -> new NoSuchElementException("Product not found: " + productId));
+        if (product.getPrice() == null || product.getPrice() < 0) {
+            throw new IllegalStateException("Product has an invalid price: " + productId);
+        }
+
+        Order order = new Order();
+        order.setUser(user);
+        order.setDate(LocalDateTime.now());
+        order.setDeliveryType(deliveryType.trim());
+        order.setStatus(OrderStatus.PENDING);
+        BigDecimal unitPrice = BigDecimal.valueOf(product.getPrice());
+        order.setTotal(unitPrice.multiply(BigDecimal.valueOf(quantity)));
+        orderRepository.save(order);
+
+        OrderItem orderItem = new OrderItem();
+        orderItem.setOrder(order);
+        orderItem.setProduct(product);
+        orderItem.setQuantity(quantity);
+        orderItem.setUnitPrice(unitPrice);
+        orderItemRepository.save(orderItem);
+        order.getItems().add(orderItem);
+        stockService.createCommissionedForOrder(product, orderItem, quantity);
+        orderRepository.save(order);
+        return order;
+    }
+
     @Transactional(readOnly = true)
     public List<Order> getOrderHistory(Long userId) {
         if (!userRepository.existsById(userId)) {
@@ -147,5 +185,41 @@ public class OrderService {
         orderRepository.findByIdAndUser_Id(orderId, userId)
                 .orElseThrow(() -> new NoSuchElementException("Order not found for user: " + orderId));
         return orderItemRepository.findByOrder_Id(orderId);
+    }
+
+    @Transactional(readOnly = true)
+    public Order getOrder(Long userId, Long orderId) {
+        return orderRepository.findByIdAndUser_Id(orderId, userId)
+                .orElseThrow(() -> new NoSuchElementException("Order not found for user: " + orderId));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Order> getAllOrders() {
+        return orderRepository.findAllByOrderByDateDesc();
+    }
+
+    @Transactional
+    public Order updateStatus(Long orderId, OrderStatus newStatus) {
+        if (newStatus == null) {
+            throw new IllegalArgumentException("Order status is required");
+        }
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new NoSuchElementException("Order not found: " + orderId));
+        OrderStatus currentStatus = order.getStatus();
+        if (currentStatus == newStatus) {
+            return order;
+        }
+        boolean validTransition = (currentStatus == OrderStatus.PENDING
+                && (newStatus == OrderStatus.IN_PROGRESS || newStatus == OrderStatus.CANCELLED))
+                || (currentStatus == OrderStatus.IN_PROGRESS
+                        && (newStatus == OrderStatus.COMPLETED || newStatus == OrderStatus.CANCELLED));
+        if (!validTransition) {
+            throw new IllegalStateException("Invalid order status transition: " + currentStatus + " -> " + newStatus);
+        }
+        if (newStatus == OrderStatus.CANCELLED) {
+            stockService.releaseForCancelledOrder(orderId);
+        }
+        order.setStatus(newStatus);
+        return orderRepository.save(order);
     }
 }
