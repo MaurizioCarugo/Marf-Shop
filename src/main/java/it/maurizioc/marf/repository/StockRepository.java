@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import it.maurizioc.marf.model.Stock;
+import it.maurizioc.marf.service.report.StockReportRow;
 
 public interface StockRepository extends JpaRepository<Stock, Long> {
 
@@ -24,6 +25,13 @@ public interface StockRepository extends JpaRepository<Stock, Long> {
     List<Stock> findByProduct_IdAndStatusOrderByDateAddedAsc(Long productId, String status);
 
     List<Stock> findByOrderItem_Order_Id(Long orderId);
+
+    @Query("select new it.maurizioc.marf.service.report.StockReportRow("
+            + "stock.id, product.id, product.name, product.variant, stock.status, stock.dateAdded, purchase.id) "
+            + "from Stock stock join stock.product product "
+            + "left join stock.orderItem item left join item.order purchase "
+            + "order by stock.dateAdded asc, stock.id asc")
+    List<StockReportRow> findStockReportRows();
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select stock from Stock stock where stock.product.id = :productId "

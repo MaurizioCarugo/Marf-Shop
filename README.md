@@ -69,6 +69,28 @@ The `/admin` area requires the `ROLE_ADMIN` role and supports:
 - Viewing available and commissioned stock.
 - Viewing all orders.
 - Updating order statuses.
+- Downloading order, sales and current-stock CSV reports.
+
+### Administrative CSV reports
+
+The following downloads require `ROLE_ADMIN` and do not depend on an HTML page:
+
+| Download | Contents |
+| --- | --- |
+| `GET /admin/reports/orders.csv` | One row per order: customer, date, status, delivery type, total and line count. |
+| `GET /admin/reports/sales.csv` | Units and gross amount grouped by product, from `COMPLETED` orders only. |
+| `GET /admin/reports/stock.csv` | Current stock units, including status, date added and linked order when present. |
+
+Orders and sales accept optional ISO date parameters, for example
+`/admin/reports/orders.csv?from=2026-01-01&to=2026-01-31`. Both dates are
+inclusive and filter by order date; a `from` date later than `to` is rejected.
+The sales report uses the frozen `OrderItem.unitPrice` and is not a record of
+payments received. The stock report is a current snapshot; stock history is not
+stored by the application.
+
+CSV downloads use a semicolon separator and UTF-8 with BOM for compatibility
+with Excel in Italian locales. Cells containing delimiters, quotes or line
+breaks are escaped.
 
 ## Application routes
 
@@ -81,6 +103,7 @@ The `/admin` area requires the `ROLE_ADMIN` role and supports:
 | Orders | `/orders` | Authenticated |
 | Commission form | `/commissions/new?productId={productId}` | Authenticated |
 | Administration | `/admin` | `ROLE_ADMIN` |
+| Administrative CSV reports | `/admin/reports/{orders,sales,stock}.csv` | `ROLE_ADMIN` |
 | Local login | `/login` | Public |
 
 Spring Security also exposes the Google login entry point as
