@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Wishlist')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main id="contenuto" class="container">
+  <h1>La tua wishlist</h1>
+
+  <div class="notice notice-ok" th:if="${wishlistUpdated}" role="status">Wishlist aggiornata.</div>
+
+  <div class="empty" th:if="${#lists.isEmpty(items)}">
+    <p>Non hai ancora salvato nessuna borsa. Dalla scheda di un prodotto puoi aggiungerla qui.</p>
+    <a class="btn" th:href="@{/catalog}">Vai al catalogo</a>
+  </div>
+
+  <ul class="grid-products" th:unless="${#lists.isEmpty(items)}">
+    <li class="card" th:each="w : ${items}">
+      <a th:href="@{/catalog/{id}(id=${w.product.id})}" tabindex="-1" aria-hidden="true">
+        <div th:replace="~{fragments/layout :: productImage(${w.product})}"></div>
+      </a>
+      <div class="card-body">
+        <h3><a th:href="@{/catalog/{id}(id=${w.product.id})}" th:text="${w.product.name}">Nome</a></h3>
+        <p class="muted" th:if="${!#strings.isEmpty(w.product.variant)}" th:text="${w.product.variant}" style="margin:0">Variante</p>
+        <span class="price"><span th:replace="~{fragments/layout :: money(${w.product.price})}"></span></span>
+        <p class="muted" style="margin:0;font-size:.95rem" th:text="'Salvata il ' + ${#temporals.format(w.dateAdded,'dd/MM/yyyy')}">Salvata il</p>
+        <div class="badges">
+          <a class="btn btn-small btn-secondary" th:href="@{/catalog/{id}(id=${w.product.id})}">Vedi la scheda</a>
+          <form th:action="@{/wishlist/{id}/remove(id=${w.product.id})}" method="post">
+            <button class="btn btn-small btn-ghost" type="submit" th:attr="aria-label='Rimuovi ' + ${w.product.name} + ' dalla wishlist'">Rimuovi</button>
+          </form>
+        </div>
+      </div>
+    </li>
+  </ul>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

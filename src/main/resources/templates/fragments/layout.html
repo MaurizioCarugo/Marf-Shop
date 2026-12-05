@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title} + ' - Marf Shop'">Marf Shop</title>
+  <link rel="icon" type="image/png" th:href="@{/img/favicon.png}">
+  <link rel="stylesheet" th:href="@{/css/marf.css}">
+  <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+
+<header class="site-header" th:fragment="header">
+  <a class="skip-link" href="#contenuto">Vai al contenuto</a>
+  <div class="header-inner">
+    <a class="brand" th:href="@{/catalog}" aria-label="Marf Shop, vai al catalogo">
+      <span class="logo" role="img" aria-label="Marf"></span>
+    </a>
+    <nav class="main-nav" aria-label="Principale">
+      <a th:href="@{/catalog}">Catalogo</a>
+      <a sec:authorize="isAuthenticated()" th:href="@{/wishlist}">Wishlist</a>
+      <a sec:authorize="isAuthenticated()" th:href="@{/basket}">Carrello</a>
+      <a sec:authorize="isAuthenticated()" th:href="@{/orders}">I miei ordini</a>
+      <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin}">Area admin</a>
+    </nav>
+    <div class="account">
+      <a sec:authorize="!isAuthenticated()" class="btn btn-small" th:href="@{/login}">Accedi</a>
+      <form sec:authorize="isAuthenticated()" th:action="@{/logout}" method="post">
+        <button class="btn btn-small btn-ghost" type="submit">Esci</button>
+      </form>
+    </div>
+  </div>
+</header>
+
+<footer class="site-footer" th:fragment="footer">
+  <div class="container">
+    <span class="logo logo--light" role="img" aria-label="Marf"></span>
+    <p>Borse all'uncinetto fatte a mano. Ogni pezzo nasce da un filo e si trasforma in qualcosa da portare con sé.</p>
+  </div>
+</footer>
+
+<!-- Prezzo in euro, formato italiano -->
+<span th:fragment="money(v)" th:text="${#numbers.formatDecimal(v,1,'POINT',2,'COMMA')} + ' €'">0,00 €</span>
+
+<!-- Immagine del prodotto; senza imagePath mostra il nome come segnaposto tipografico -->
+<div class="thumb" th:fragment="productImage(p)">
+  <img th:if="${!#strings.isEmpty(p.imagePath)}" th:src="@{${p.imagePath}}" th:alt="${p.name}" loading="lazy">
+  <span th:if="${#strings.isEmpty(p.imagePath)}" class="thumb-ph" th:text="${p.name}">Nome prodotto</span>
+</div>
+
+<!-- Disponibilita: testo + pallino, mai solo colore -->
+<span th:fragment="availability(qty)" class="badge" th:classappend="${qty > 0} ? 'badge-ok' : 'badge-out'">
+  <span class="dot" aria-hidden="true"></span>
+  <span th:text="${qty > 0} ? 'Disponibile (' + ${qty} + ')' : 'Esaurito'">Disponibile</span>
+</span>
+
+<span th:fragment="customizable(p)" th:if="${p.customizable}" class="badge badge-custom">Personalizzabile</span>
+
+<!-- Posti in commissione: cerchi pieni = occupati -->
+<div class="slots" th:fragment="slots(active, limit)" th:if="${limit > 0}">
+  <ol class="slots-row" aria-hidden="true">
+    <li th:each="i : ${#numbers.sequence(1, limit)}" th:classappend="${i <= active} ? 'is-used' : 'is-free'"></li>
+  </ol>
+  <p class="slots-text"><strong th:text="${limit - active > 0 ? limit - active : 0}">3</strong> posti liberi su <span th:text="${limit}">5</span> nel laboratorio</p>
+</div>
+
+<!-- Stato ordine in italiano -->
+<span th:fragment="orderStatus(status)" th:with="s=${#strings.toString(status)}"
+      class="status" th:classappend="'status-' + ${#strings.toLowerCase(s)}"
+      th:text="${s == 'PENDING'} ? 'In attesa' : (${s == 'IN_PROGRESS'} ? 'In lavorazione' : (${s == 'COMPLETED'} ? 'Completato' : (${s == 'CANCELLED'} ? 'Annullato' : ${s})))">In attesa</span>
+
+<span th:fragment="deliveryType(type)" th:with="v=${#strings.toString(type)}"
+      th:text="${v == 'PICKUP'} ? 'Ritiro' : (${v == 'SHIPPING'} ? 'Spedizione' : ${v})">Ritiro</span>
+
+<!-- Avanzamento: attesa, lavorazione, completato (non mostrato se annullato) -->
+<ol class="steps" th:fragment="statusSteps(status)" th:if="${#strings.toString(status) != 'CANCELLED'}" aria-label="Avanzamento dell'ordine">
+  <li class="done">In attesa</li>
+  <li th:classappend="${#strings.toString(status) == 'IN_PROGRESS' or #strings.toString(status) == 'COMPLETED'} ? 'done'">In lavorazione</li>
+  <li th:classappend="${#strings.toString(status) == 'COMPLETED'} ? 'done'">Completato</li>
+</ol>
+
+<!-- Stato di una singola unita di stock -->
+<span th:fragment="stockLabel(status)" th:with="s=${#strings.toString(status)}"
+      th:text="${s == 'available'} ? 'Disponibile' : (${s == 'commissioned'} ? 'In commissione' : (${s == 'sold'} ? 'Venduta' : (${s == 'removed'} ? 'Rimossa' : ${s})))">Disponibile</span>
+
+<div class="field" th:fragment="deliverySelect(id)">
+  <label th:for="${id}">Tipo di consegna</label>
+  <select th:id="${id}" name="deliveryType" required>
+    <option value="" selected disabled>Scegli come ricevere l'ordine</option>
+    <option value="PICKUP">Ritiro</option>
+    <option value="SHIPPING">Spedizione</option>
+  </select>
+</div>
+
+<!-- Sotto-menu area admin -->
+<nav class="admin-nav" th:fragment="adminNav(active)" aria-label="Area amministrativa">
+  <a th:href="@{/admin}" th:attr="aria-current=${active == 'home' ? 'page' : null}">Panoramica</a>
+  <a th:href="@{/admin/orders}" th:attr="aria-current=${active == 'orders' ? 'page' : null}">Ordini</a>
+  <a th:href="@{/admin/stock}" th:attr="aria-current=${active == 'stock' ? 'page' : null}">Stock</a>
+  <a th:href="@{/admin/products}" th:attr="aria-current=${active == 'products' ? 'page' : null}">Prodotti</a>
+</nav>
+
+</body>
+</html>

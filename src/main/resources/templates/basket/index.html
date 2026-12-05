@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Carrello')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main id="contenuto" class="container">
+  <h1>Il tuo carrello</h1>
+
+  <div class="notice notice-ok" th:if="${basketUpdated}" role="status">Carrello aggiornato.</div>
+
+  <div class="empty" th:if="${#lists.isEmpty(items)}">
+    <p>Il carrello è vuoto.</p>
+    <a class="btn" th:href="@{/catalog}">Scegli una borsa</a>
+  </div>
+
+  <th:block th:unless="${#lists.isEmpty(items)}">
+    <div class="table-wrap">
+      <table>
+        <caption class="skip-link" style="position:absolute;left:-999px">Prodotti nel carrello</caption>
+        <thead>
+          <tr><th scope="col">Prodotto</th><th scope="col" class="num">Prezzo</th><th scope="col">Quantità</th><th scope="col" class="num">Totale riga</th><th scope="col"><span class="skip-link" style="position:static;background:none;color:inherit;padding:0">Azioni</span></th></tr>
+        </thead>
+        <tbody>
+          <tr th:each="item : ${items}">
+            <td>
+              <a th:href="@{/catalog/{id}(id=${item.product.id})}" th:text="${item.product.name}">Nome</a>
+              <span class="muted" th:if="${!#strings.isEmpty(item.product.variant)}" th:text="'(' + ${item.product.variant} + ')'"></span>
+            </td>
+            <td class="num"><span th:replace="~{fragments/layout :: money(${item.product.price})}"></span></td>
+            <td>
+              <form class="inline-form" th:action="@{/basket/{id}/quantity(id=${item.product.id})}" method="post">
+                <div class="field">
+                  <label th:for="'q' + ${item.id}" class="skip-link" style="position:absolute;left:-999px" th:text="'Quantità di ' + ${item.product.name}">Quantità</label>
+                  <input th:id="'q' + ${item.id}" name="quantity" type="number" min="1" th:value="${item.quantity}" required>
+                </div>
+                <button class="btn btn-small btn-ghost" type="submit">Aggiorna</button>
+              </form>
+            </td>
+            <td class="num"><span th:replace="~{fragments/layout :: money(${item.product.price * item.quantity})}"></span></td>
+            <td>
+              <form th:action="@{/basket/{id}/remove(id=${item.product.id})}" method="post">
+                <button class="btn btn-small btn-danger" type="submit" th:attr="aria-label='Rimuovi ' + ${item.product.name}">Rimuovi</button>
+              </form>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="totals"><span>Totale richiesto</span>
+      <strong><span th:replace="~{fragments/layout :: money(${#aggregates.sum(items.![product.price * quantity])})}"></span></strong></p>
+
+    <div class="notice">
+      <h2>Cosa succede quando crei l'ordine</h2>
+      <p>Le borse disponibili vengono confermate subito. Per il resto può essere avviata la produzione su commissione, se ci sono posti liberi. Quello che non viene accettato resta qui nel carrello, e dopo l'ordine vedrai quante unità sono state richieste, accettate e rimaste.</p>
+    </div>
+
+    <form class="buy-box" th:action="@{/orders}" method="post">
+      <div th:replace="~{fragments/layout :: deliverySelect('deliveryType')}"></div>
+      <div class="actions">
+        <button class="btn" type="submit">Crea ordine</button>
+      </div>
+    </form>
+
+    <form style="margin-top:1rem" th:action="@{/basket/clear}" method="post" data-confirm="Vuoi svuotare tutto il carrello?">
+      <button class="btn btn-small btn-ghost" type="submit">Svuota il carrello</button>
+    </form>
+  </th:block>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

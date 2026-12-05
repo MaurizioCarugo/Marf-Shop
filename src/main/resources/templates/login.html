@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Accedi')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main id="contenuto" class="container">
+  <div class="login">
+    <span class="logo logo--big" role="img" aria-label="Marf"></span>
+    <h1>Accedi</h1>
+
+    <div class="notice notice-danger" th:if="${param.error}" role="alert">
+      <strong>Accesso non riuscito.</strong> Controlla nome utente e password e riprova.
+    </div>
+    <div class="notice notice-ok" th:if="${param.logout}" role="status">Hai effettuato l'uscita.</div>
+
+    <form th:action="@{/login}" method="post">
+      <div class="field">
+        <label for="username">Nome utente</label>
+        <input id="username" name="username" type="text" autocomplete="username" autofocus required>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <button class="btn" type="submit">Accedi</button>
+    </form>
+
+    <th:block th:if="${googleLoginEnabled}">
+      <div class="divider">oppure</div>
+      <a class="btn btn-secondary" th:href="@{/oauth2/authorization/google}">Accedi con Google</a>
+    </th:block>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Prodotti admin')}"></head>
+<body class="admin">
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main id="contenuto" class="container">
+  <nav th:replace="~{fragments/layout :: adminNav('products')}"></nav>
+  <h1>Prodotti</h1>
+
+  <div class="notice notice-ok" th:if="${productSaved}" role="status">Prodotto salvato.</div>
+  <div class="notice notice-ok" th:if="${productDeleted}" role="status">Prodotto eliminato.</div>
+
+  <div class="stack">
+    <section aria-labelledby="t-nuovo">
+      <h2 id="t-nuovo">Nuovo prodotto</h2>
+      <form class="buy-box" th:action="@{/admin/products}" th:object="${productForm}" method="post">
+        <div class="field"><label for="n-name">Nome</label><input id="n-name" type="text" th:field="*{name}" required></div>
+        <div class="field"><label for="n-variant">Variante</label><input id="n-variant" type="text" th:field="*{variant}"></div>
+        <div class="field"><label for="n-category">Categoria</label><input id="n-category" type="text" th:field="*{category}"></div>
+        <div class="field"><label for="n-price">Prezzo in euro</label><input id="n-price" type="text" inputmode="decimal" th:field="*{price}" required></div>
+        <div class="field"><label for="n-image">Percorso dell'immagine</label><input id="n-image" type="text" th:field="*{imagePath}"></div>
+        <div class="field"><label for="n-desc">Descrizione</label><textarea id="n-desc" th:field="*{description}"></textarea></div>
+        <div class="field"><label><input type="checkbox" th:field="*{customizable}"> Personalizzabile</label></div>
+        <div class="actions"><button class="btn" type="submit">Crea prodotto</button></div>
+      </form>
+    </section>
+
+    <section aria-labelledby="t-elenco">
+      <h2 id="t-elenco">Prodotti esistenti</h2>
+      <p class="empty" th:if="${#lists.isEmpty(products)}">Non ci sono ancora prodotti.</p>
+      <div class="table-wrap" th:unless="${#lists.isEmpty(products)}">
+        <table>
+          <thead><tr><th scope="col">Prodotto</th><th scope="col">Categoria</th><th scope="col" class="num">Prezzo</th><th scope="col">Personalizzabile</th><th scope="col">Modifica</th><th scope="col">Elimina</th></tr></thead>
+          <tbody>
+            <tr th:each="p : ${products}">
+              <th scope="row" th:text="${p.name} + (${!#strings.isEmpty(p.variant)} ? ' (' + ${p.variant} + ')' : '')">Nome</th>
+              <td th:text="${p.category}">Categoria</td>
+              <td class="num"><span th:replace="~{fragments/layout :: money(${p.price})}"></span></td>
+              <td th:text="${p.customizable} ? 'Sì' : 'No'">No</td>
+              <td>
+                <details class="edit">
+                  <summary th:text="'Modifica ' + ${p.name}">Modifica</summary>
+                  <form th:action="@{/admin/products/{id}(id=${p.id})}" method="post">
+                    <div class="field"><label th:for="'e-name' + ${p.id}">Nome</label><input th:id="'e-name' + ${p.id}" name="name" type="text" th:value="${p.name}" required></div>
+                    <div class="field"><label th:for="'e-var' + ${p.id}">Variante</label><input th:id="'e-var' + ${p.id}" name="variant" type="text" th:value="${p.variant}"></div>
+                    <div class="field"><label th:for="'e-cat' + ${p.id}">Categoria</label><input th:id="'e-cat' + ${p.id}" name="category" type="text" th:value="${p.category}"></div>
+                    <div class="field"><label th:for="'e-price' + ${p.id}">Prezzo in euro</label><input th:id="'e-price' + ${p.id}" name="price" type="text" inputmode="decimal" th:value="${p.price}" required></div>
+                    <div class="field"><label th:for="'e-img' + ${p.id}">Percorso dell'immagine</label><input th:id="'e-img' + ${p.id}" name="imagePath" type="text" th:value="${p.imagePath}"></div>
+                    <div class="field"><label th:for="'e-desc' + ${p.id}">Descrizione</label><textarea th:id="'e-desc' + ${p.id}" name="description" th:text="${p.description}"></textarea></div>
+                    <div class="field"><label><input type="checkbox" name="customizable" value="true" th:checked="${p.customizable}"> Personalizzabile</label></div>
+                    <div class="actions"><button class="btn btn-small" type="submit">Salva modifiche</button></div>
+                  </form>
+                </details>
+              </td>
+              <td>
+                <form th:action="@{/admin/products/{id}/delete(id=${p.id})}" method="post" th:attr="data-confirm='Vuoi eliminare ' + ${p.name} + '?'">
+                  <button class="btn btn-small btn-danger" type="submit" th:attr="aria-label='Elimina ' + ${p.name}">Elimina</button>
+                </form>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

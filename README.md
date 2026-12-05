@@ -20,10 +20,11 @@ The application is implemented with Java 21 and Spring Boot 4.2.
 ## Project status
 
 Backend domain logic, repositories, services, security and controller tests are
-implemented. The controller classes refer to Thymeleaf views under
-`src/main/resources/templates`, but that directory is not currently present in
-the repository. Consequently, the Java application and test suite start, while
-rendering the referenced pages is pending the creation of the HTML templates.
+implemented, along with the Thymeleaf storefront, account, order and
+administration views under `src/main/resources/templates`. The custom login
+page supports local authentication and appears as the entry point for Google
+sign-in when that provider is configured. View rendering is covered by focused
+MVC tests.
 
 ## Features
 
@@ -362,7 +363,20 @@ src/main/java/it/maurizioc/marf
 └── service       Commerce, stock and authentication business logic
 
 src/main/resources
-└── application.properties
+├── application.properties
+├── static
+│   ├── css
+│   ├── img
+│   └── js
+└── templates
+    ├── admin
+    ├── basket
+    ├── catalog
+    ├── commissions
+    ├── fragments
+    ├── orders
+    ├── login.html
+    └── wishlist
 
 src/test/java/it/maurizioc/marf
 ├── controller    Controller and security tests

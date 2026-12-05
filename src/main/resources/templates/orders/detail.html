@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head(|Ordine ${order.id}|)}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main id="contenuto" class="container">
+  <p class="crumbs"><a th:href="@{/orders}">Tutti i miei ordini</a></p>
+  <h1 th:text="'Ordine n. ' + ${order.id}">Ordine n. 1</h1>
+
+  <div class="notice notice-ok" th:if="${commissionRequested}" role="status">Richiesta di commissione inviata.</div>
+
+  <!-- Esito del checkout: disponibile solo subito dopo la creazione dell'ordine (flash attribute) -->
+  <section th:if="${orderLines != null and !#lists.isEmpty(orderLines)}" aria-labelledby="esito">
+    <div class="notice" th:classappend="${#lists.isEmpty(orderLines.?[requestedQuantity > acceptedQuantity])} ? 'notice-ok' : 'notice-warn'">
+      <h2 id="esito">Esito della tua richiesta</h2>
+      <p th:if="${#lists.isEmpty(orderLines.?[requestedQuantity > acceptedQuantity])}">Tutte le unità richieste sono state accettate.</p>
+      <p th:unless="${#lists.isEmpty(orderLines.?[requestedQuantity > acceptedQuantity])}">Una parte della richiesta non è stata accettata. Le unità rimaste sono ancora nel tuo carrello.</p>
+      <ul class="lines">
+        <li th:each="line : ${orderLines}"
+            th:with="rem=${line.requestedQuantity - line.acceptedQuantity}, found=${orderItems.?[product.id == __${line.productId}__]}">
+          <strong th:text="${#lists.isEmpty(found)} ? 'Prodotto n. ' + ${line.productId} : ${found[0].product.name}">Nome</strong>
+          <dl>
+            <div><dt>Richieste</dt><dd th:text="${line.requestedQuantity}">3</dd></div>
+            <div><dt>Accettate</dt><dd th:text="${line.acceptedQuantity}">2</dd></div>
+            <div><dt>Rimaste nel carrello</dt><dd th:text="${rem}">1</dd></div>
+          </dl>
+          <p th:if="${rem > 0}" style="margin:.5rem 0 0">
+            <span th:if="${line.acceptedQuantity == 0}">Nessuna unità accettata: la richiesta resta nel carrello.</span>
+            <span th:if="${line.acceptedQuantity > 0}">Accettata in parte: le unità rimaste sono nel carrello.</span>
+          </p>
+        </li>
+      </ul>
+      <p style="margin:1rem 0 0" th:unless="${#lists.isEmpty(orderLines.?[requestedQuantity > acceptedQuantity])}">
+        <a class="btn btn-secondary" th:href="@{/basket}">Vai al carrello</a>
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <p><span th:replace="~{fragments/layout :: orderStatus(${order.status})}"></span></p>
+    <ol th:replace="~{fragments/layout :: statusSteps(${order.status})}"></ol>
+    <dl class="spec">
+      <dt>Data</dt><dd th:text="${#temporals.format(order.date,'dd/MM/yyyy')}">01/01/2027</dd>
+      <dt>Consegna</dt><dd><span th:replace="~{fragments/layout :: deliveryType(${order.deliveryType})}"></span></dd>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Cosa contiene</h2>
+    <p class="muted">L'ordine comprende solo le unità accettate.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Prodotto</th><th scope="col" class="num">Quantità</th><th scope="col" class="num">Prezzo unitario</th><th scope="col" class="num">Totale riga</th></tr></thead>
+        <tbody>
+          <tr th:each="oi : ${orderItems}">
+            <td>
+              <a th:href="@{/catalog/{id}(id=${oi.product.id})}" th:text="${oi.product.name}">Nome</a>
+              <span class="muted" th:if="${!#strings.isEmpty(oi.product.variant)}" th:text="'(' + ${oi.product.variant} + ')'"></span>
+            </td>
+            <td class="num" th:text="${oi.quantity}">1</td>
+            <td class="num"><span th:replace="~{fragments/layout :: money(${oi.unitPrice})}"></span></td>
+            <td class="num"><span th:replace="~{fragments/layout :: money(${oi.unitPrice * oi.quantity})}"></span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="totals"><span>Totale ordine</span><strong><span th:replace="~{fragments/layout :: money(${order.total})}"></span></strong></p>
+  </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

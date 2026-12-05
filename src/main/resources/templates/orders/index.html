@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('I miei ordini')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main id="contenuto" class="container">
+  <h1>I miei ordini</h1>
+
+  <div class="empty" th:if="${#lists.isEmpty(orders)}">
+    <p>Non hai ancora fatto ordini.</p>
+    <a class="btn" th:href="@{/catalog}">Scegli una borsa</a>
+  </div>
+
+  <div class="table-wrap" th:unless="${#lists.isEmpty(orders)}">
+    <table>
+      <thead>
+        <tr><th scope="col">Ordine</th><th scope="col">Data</th><th scope="col">Consegna</th><th scope="col" class="num">Totale</th><th scope="col">Stato</th><th scope="col"></th></tr>
+      </thead>
+      <tbody>
+        <tr th:each="o : ${orders}">
+          <th scope="row" th:text="'n. ' + ${o.id}">n. 1</th>
+          <td th:text="${#temporals.format(o.date,'dd/MM/yyyy')}">01/01/2027</td>
+          <td><span th:replace="~{fragments/layout :: deliveryType(${o.deliveryType})}"></span></td>
+          <td class="num"><span th:replace="~{fragments/layout :: money(${o.total})}"></span></td>
+          <td><span th:replace="~{fragments/layout :: orderStatus(${o.status})}"></span></td>
+          <td><a class="btn btn-small btn-secondary" th:href="@{/orders/{id}(id=${o.id})}" th:attr="aria-label='Dettagli ordine ' + ${o.id}">Dettagli</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

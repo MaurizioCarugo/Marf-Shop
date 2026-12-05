@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Ordini admin')}"></head>
+<body class="admin">
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main id="contenuto" class="container">
+  <nav th:replace="~{fragments/layout :: adminNav('orders')}"></nav>
+  <h1>Ordini</h1>
+
+  <div class="notice notice-ok" th:if="${orderUpdated}" role="status">Stato dell'ordine aggiornato.</div>
+
+  <p class="empty" th:if="${#lists.isEmpty(orders)}">Non ci sono ordini.</p>
+  <div class="table-wrap" th:unless="${#lists.isEmpty(orders)}">
+    <table>
+      <thead><tr><th scope="col">Ordine</th><th scope="col">Data</th><th scope="col">Consegna</th><th scope="col" class="num">Unità</th><th scope="col" class="num">Totale</th><th scope="col">Stato</th><th scope="col">Aggiorna stato</th></tr></thead>
+      <tbody>
+        <tr th:each="o : ${orders}">
+          <th scope="row" th:text="'n. ' + ${o.id}">n. 1</th>
+          <td th:text="${#temporals.format(o.date,'dd/MM/yyyy')}">01/01/2027</td>
+          <td><span th:replace="~{fragments/layout :: deliveryType(${o.deliveryType})}"></span></td>
+          <td class="num" th:text="${#aggregates.sum(o.items.![quantity])}">0</td>
+          <td class="num"><span th:replace="~{fragments/layout :: money(${o.total})}"></span></td>
+          <td><span th:replace="~{fragments/layout :: orderStatus(${o.status})}"></span></td>
+          <td>
+            <form class="inline-form" th:if="${#strings.toString(o.status) == 'PENDING' or #strings.toString(o.status) == 'IN_PROGRESS'}"
+                  th:action="@{/admin/orders/{id}/status(id=${o.id})}" method="post">
+              <label th:for="'s' + ${o.id}" class="skip-link" style="position:absolute;left:-999px" th:text="'Nuovo stato ordine ' + ${o.id}">Stato</label>
+              <select th:id="'s' + ${o.id}" name="status" required>
+                <option value="" selected disabled>Scegli un nuovo stato</option>
+                <option value="IN_PROGRESS" th:if="${#strings.toString(o.status) == 'PENDING'}">In lavorazione</option>
+                <option value="COMPLETED" th:if="${#strings.toString(o.status) == 'IN_PROGRESS'}">Completato</option>
+                <option value="CANCELLED">Annullato</option>
+              </select>
+              <button class="btn btn-small" type="submit">Salva</button>
+            </form>
+            <span th:if="${#strings.toString(o.status) == 'COMPLETED' or #strings.toString(o.status) == 'CANCELLED'}">Stato definitivo</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

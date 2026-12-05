@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Richiesta su commissione')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main id="contenuto" class="container">
+  <p class="crumbs"><a th:href="@{/catalog/{id}(id=${product.id})}">Torna alla scheda del prodotto</a></p>
+  <h1>Richiedi su commissione</h1>
+
+  <div class="detail">
+    <div>
+      <div th:replace="~{fragments/layout :: productImage(${product})}"></div>
+    </div>
+    <div>
+      <h2 th:text="${product.name}">Nome borsa</h2>
+      <p class="muted" th:if="${!#strings.isEmpty(product.variant)}" th:text="${product.variant}">Variante</p>
+      <p><span class="price"><span th:replace="~{fragments/layout :: money(${product.price})}"></span></span></p>
+      <p><span th:replace="~{fragments/layout :: customizable(${product})}"></span></p>
+
+      <div class="notice" th:classappend="${activeCommissions >= commissionLimit} ? 'notice-warn'">
+        <h3>Posti nel laboratorio</h3>
+        <div th:replace="~{fragments/layout :: slots(${activeCommissions}, ${commissionLimit})}"></div>
+        <p th:if="${activeCommissions >= commissionLimit}" style="margin-top:.75rem">Al momento tutti i posti sono occupati, quindi non è possibile inviare una nuova richiesta.</p>
+        <p th:if="${activeCommissions < commissionLimit}" style="margin:.75rem 0 0">Se chiedi più unità dei posti liberi, la richiesta potrebbe non essere accettata per intero.</p>
+      </div>
+
+      <form class="buy-box" th:action="@{/commissions}" method="post">
+        <input type="hidden" name="productId" th:value="${product.id}">
+        <div class="field">
+          <label for="quantity">Quantità</label>
+          <input id="quantity" name="quantity" type="number" min="1" value="1" required th:disabled="${activeCommissions >= commissionLimit}">
+        </div>
+        <div th:replace="~{fragments/layout :: deliverySelect('deliveryType')}"></div>
+        <div class="actions">
+          <button class="btn" type="submit" th:disabled="${activeCommissions >= commissionLimit}">Invia la richiesta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

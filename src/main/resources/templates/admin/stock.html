@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Stock admin')}"></head>
+<body class="admin">
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main id="contenuto" class="container">
+  <nav th:replace="~{fragments/layout :: adminNav('stock')}"></nav>
+  <h1>Stock</h1>
+
+  <div class="notice notice-ok" th:if="${stockUpdated}" role="status">Stock aggiornato.</div>
+
+  <div class="notice" th:classappend="${activeCommissions >= commissionLimit} ? 'notice-warn'">
+    <h2>Posti in commissione</h2>
+    <div th:replace="~{fragments/layout :: slots(${activeCommissions}, ${commissionLimit})}"></div>
+  </div>
+
+  <div class="stack">
+    <section aria-labelledby="t-aggiungi">
+      <h2 id="t-aggiungi">Aggiungi unità</h2>
+      <p class="empty" th:if="${#lists.isEmpty(products)}">Crea prima un prodotto dalla sezione Prodotti.</p>
+      <div class="table-wrap" th:unless="${#lists.isEmpty(products)}">
+        <table>
+          <thead><tr><th scope="col">Prodotto</th><th scope="col">Aggiungi a magazzino</th></tr></thead>
+          <tbody>
+            <tr th:each="p : ${products}">
+              <th scope="row" th:text="${p.name} + (${!#strings.isEmpty(p.variant)} ? ' (' + ${p.variant} + ')' : '')">Nome</th>
+              <td>
+                <form class="inline-form" th:action="@{/admin/stock/{id}(id=${p.id})}" method="post">
+                  <label th:for="'a' + ${p.id}" class="skip-link" style="position:absolute;left:-999px" th:text="'Unità da aggiungere a ' + ${p.name}">Quantità</label>
+                  <input th:id="'a' + ${p.id}" name="quantity" type="number" min="1" value="1" required>
+                  <button class="btn btn-small" type="submit">Aggiungi</button>
+                </form>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="t-unita">
+      <h2 id="t-unita">Unità registrate</h2>
+      <p class="empty" th:if="${#lists.isEmpty(stock)}">Non ci sono ancora unità a stock.</p>
+      <div class="table-wrap" th:unless="${#lists.isEmpty(stock)}">
+        <table>
+          <thead><tr><th scope="col">Unità</th><th scope="col">Prodotto</th><th scope="col">Aggiunta il</th><th scope="col">Collegamento</th><th scope="col">Stato</th><th scope="col">Cambia stato</th></tr></thead>
+          <tbody>
+            <tr th:each="s : ${stock}">
+              <th scope="row" th:text="'n. ' + ${s.id}">n. 1</th>
+              <td th:text="${s.product.name}">Prodotto</td>
+              <td th:text="${#temporals.format(s.dateAdded.atZone(T(java.time.ZoneId).systemDefault()),'dd/MM/yyyy')}">01/01/2027</td>
+              <td th:text="${s.orderItem != null} ? 'Riga d\'ordine n. ' + ${s.orderItem.id} : 'Nessuno'">Nessuno</td>
+              <td><span th:replace="~{fragments/layout :: stockLabel(${s.status})}"></span></td>
+              <td>
+                <form class="inline-form" th:if="${#strings.toString(s.status) != 'sold' and #strings.toString(s.status) != 'removed'}"
+                      th:action="@{/admin/stock/items/{id}/status(id=${s.id})}" method="post">
+                  <label th:for="'st' + ${s.id}" class="skip-link" style="position:absolute;left:-999px" th:text="'Nuovo stato unità ' + ${s.id}">Stato</label>
+                  <select th:id="'st' + ${s.id}" name="status" required>
+                    <option value="" selected disabled>Scegli un nuovo stato</option>
+                    <option value="sold">Venduta</option>
+                    <option value="removed" th:if="${#strings.toString(s.status) != 'commissioned' or s.orderItem == null}">Rimossa</option>
+                  </select>
+                  <button class="btn btn-small" type="submit">Salva</button>
+                </form>
+                <span th:if="${#strings.toString(s.status) == 'sold' or #strings.toString(s.status) == 'removed'}">Stato definitivo</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

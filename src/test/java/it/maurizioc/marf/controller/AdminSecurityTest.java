@@ -26,7 +26,11 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 
 import it.maurizioc.marf.config.SecurityConfig;
+import it.maurizioc.marf.model.Order;
+import it.maurizioc.marf.model.OrderItem;
 import it.maurizioc.marf.model.OrderStatus;
+import it.maurizioc.marf.model.Product;
+import it.maurizioc.marf.model.Stock;
 import it.maurizioc.marf.model.User;
 import it.maurizioc.marf.service.AdminReportService;
 import it.maurizioc.marf.service.GoogleOidcUserService;
@@ -39,7 +43,7 @@ import it.maurizioc.marf.service.report.OrderReportRow;
 import it.maurizioc.marf.service.report.SalesReportRow;
 import it.maurizioc.marf.service.report.StockReportRow;
 
-@WebMvcTest(value = { AdminController.class, AdminReportController.class }, properties = {
+@WebMvcTest(value = { AdminController.class, AdminReportController.class, LoginController.class }, properties = {
         "spring.security.oauth2.client.registration.google.client-id=test-client",
         "spring.security.oauth2.client.registration.google.client-secret=test-secret",
         "spring.security.oauth2.client.registration.google.scope=openid,email,profile"
@@ -52,6 +56,15 @@ class AdminSecurityTest {
 
     @Autowired
     private AdminReportService adminReportService;
+
+    @Autowired
+    private ProductService productService;
+
+    @Autowired
+    private StockService stockService;
+
+    @Autowired
+    private OrderService orderService;
 
     @Autowired
     private UserRepository userRepository;
@@ -133,11 +146,108 @@ class AdminSecurityTest {
     }
 
     @Test
-    void generatedLoginPageOffersGoogleWhenClientCredentialsAreConfigured() throws Exception {
+    void customLoginPageOffersGoogleWhenClientCredentialsAreConfigured() throws Exception {
         mockMvc.perform(get("/login"))
                 .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Accedi")))
                 .andExpect(MockMvcResultMatchers.content().string(
                         org.hamcrest.Matchers.containsString("/oauth2/authorization/google")));
+    }
+
+    @Test
+    void logoutReturnsToTheCustomLoginPage() throws Exception {
+        mockMvc.perform(post("/logout").with(user("shopper").roles("USER")).with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", "/login?logout"));
+    }
+
+    @Test
+    void adminStockPageRendersInstantDateAndOnlyValidStatusActions() throws Exception {
+        Product product = new Product();
+        product.setId(5L);
+        product.setName("Borsa");
+        when(productService.getCatalog()).thenReturn(List.of(product));
+
+        Stock stock = new Stock();
+        stock.setId(9L);
+        stock.setProduct(product);
+        stock.setDateAdded(Instant.parse("2026-03-01T10:00:00Z"));
+        stock.setStatus("available");
+        when(stockService.getAllStock()).thenReturn(List.of(stock));
+        when(stockService.countCommissionedSlots()).thenReturn(0L);
+
+        String expectedDate = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")
+                .withZone(java.time.ZoneId.systemDefault())
+                .format(stock.getDateAdded());
+        mockMvc.perform(get("/admin/stock")
+                        .with(user("operator").roles("ADMIN"))
+                        .flashAttr("stockUpdated", true))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(expectedDate)))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Stock aggiornato.")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("value=\"sold\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("value=\"removed\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("value=\"available\""))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("value=\"commissioned\""))));
+
+        stock.setStatus("commissioned");
+        stock.setOrderItem(new OrderItem());
+        mockMvc.perform(get("/admin/stock").with(user("operator").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("value=\"removed\""))));
+    }
+
+    @Test
+    void adminOrderPageOffersOnlyAllowedTransitions() throws Exception {
+        Order order = new Order();
+        order.setId(11L);
+        order.setDate(LocalDateTime.of(2026, 3, 1, 10, 0));
+        order.setDeliveryType("PICKUP");
+        order.setTotal(BigDecimal.TEN);
+        order.setStatus(OrderStatus.PENDING);
+        when(orderService.getAllOrders()).thenReturn(List.of(order));
+
+        mockMvc.perform(get("/admin/orders").with(user("operator").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("value=\"IN_PROGRESS\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("value=\"CANCELLED\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("value=\"COMPLETED\""))))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Ritiro")));
+    }
+
+    @Test
+    void adminDashboardAndProductPageRender() throws Exception {
+        Product product = new Product();
+        product.setId(5L);
+        product.setName("Borsa");
+        product.setPrice(19.90);
+        when(productService.getCatalog()).thenReturn(List.of(product));
+
+        Order order = new Order();
+        order.setId(11L);
+        order.setDate(LocalDateTime.of(2026, 3, 1, 10, 0));
+        order.setDeliveryType("SHIPPING");
+        order.setTotal(BigDecimal.TEN);
+        order.setStatus(OrderStatus.PENDING);
+        when(orderService.getAllOrders()).thenReturn(List.of(order));
+        when(stockService.getAvailableStock()).thenReturn(List.of());
+        when(stockService.getCommissionedStock()).thenReturn(List.of());
+
+        mockMvc.perform(get("/admin").with(user("operator").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Spedizione")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("value=\"IN_PROGRESS\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("value=\"COMPLETED\""))));
+
+        mockMvc.perform(get("/admin/products").with(user("operator").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Borsa")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Personalizzabile")));
     }
 
     @Test

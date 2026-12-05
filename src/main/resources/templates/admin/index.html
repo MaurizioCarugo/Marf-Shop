@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Panoramica admin')}"></head>
+<body class="admin">
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main id="contenuto" class="container"
+      th:with="pending=${orders.?[#strings.toString(status) == 'PENDING']},
+               working=${orders.?[#strings.toString(status) == 'IN_PROGRESS']}">
+  <nav th:replace="~{fragments/layout :: adminNav('home')}"></nav>
+  <h1>Panoramica</h1>
+
+  <div class="stat-grid">
+    <div class="stat">
+      <div class="big" th:text="${#lists.size(pending)}">0</div>
+      <p>ordini in attesa da gestire</p>
+    </div>
+    <div class="stat">
+      <div class="big" th:text="${#lists.size(working)}">0</div>
+      <p>ordini in lavorazione</p>
+    </div>
+    <div class="stat">
+      <div class="big" th:text="${#lists.size(availableStock)}">0</div>
+      <p>unità disponibili a magazzino</p>
+    </div>
+    <div class="stat">
+      <div th:replace="~{fragments/layout :: slots(${#lists.size(commissionedStock)}, ${commissionLimit})}"></div>
+      <p class="muted">unità in commissione rispetto al limite</p>
+    </div>
+  </div>
+
+  <div class="stack">
+    <section aria-labelledby="t-ordini">
+      <div class="section-title"><h2 id="t-ordini">Ordini da gestire</h2><a th:href="@{/admin/orders}">Tutti gli ordini</a></div>
+      <p class="empty" th:if="${#lists.isEmpty(pending) and #lists.isEmpty(working)}">Nessun ordine da gestire.</p>
+      <div class="table-wrap" th:unless="${#lists.isEmpty(pending) and #lists.isEmpty(working)}">
+        <table>
+          <thead><tr><th scope="col">Ordine</th><th scope="col">Data</th><th scope="col">Consegna</th><th scope="col" class="num">Totale</th><th scope="col">Stato</th><th scope="col">Aggiorna stato</th></tr></thead>
+          <tbody>
+            <tr th:each="o : ${orders.?[#strings.toString(status) == 'PENDING' or #strings.toString(status) == 'IN_PROGRESS']}">
+              <th scope="row" th:text="'n. ' + ${o.id}">n. 1</th>
+              <td th:text="${#temporals.format(o.date,'dd/MM/yyyy')}">01/01/2027</td>
+              <td><span th:replace="~{fragments/layout :: deliveryType(${o.deliveryType})}"></span></td>
+              <td class="num"><span th:replace="~{fragments/layout :: money(${o.total})}"></span></td>
+              <td><span th:replace="~{fragments/layout :: orderStatus(${o.status})}"></span></td>
+              <td>
+                <form class="inline-form" th:action="@{/admin/orders/{id}/status(id=${o.id})}" method="post">
+                  <label th:for="'s' + ${o.id}" class="skip-link" style="position:absolute;left:-999px" th:text="'Nuovo stato ordine ' + ${o.id}">Stato</label>
+                  <select th:id="'s' + ${o.id}" name="status" required>
+                    <option value="" selected disabled>Scegli un nuovo stato</option>
+                    <option value="IN_PROGRESS" th:if="${#strings.toString(o.status) == 'PENDING'}">In lavorazione</option>
+                    <option value="COMPLETED" th:if="${#strings.toString(o.status) == 'IN_PROGRESS'}">Completato</option>
+                    <option value="CANCELLED">Annullato</option>
+                  </select>
+                  <button class="btn btn-small" type="submit">Salva</button>
+                </form>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="t-disp">
+      <div class="section-title"><h2 id="t-disp">Disponibilità per prodotto</h2><a th:href="@{/admin/stock}">Gestisci lo stock</a></div>
+      <p class="empty" th:if="${#lists.isEmpty(products)}">Non ci sono ancora prodotti.</p>
+      <div class="table-wrap" th:unless="${#lists.isEmpty(products)}">
+        <table>
+          <thead><tr><th scope="col">Prodotto</th><th scope="col" class="num">Disponibili</th><th scope="col" class="num">In commissione</th><th scope="col">Situazione</th></tr></thead>
+          <tbody>
+            <tr th:each="p : ${products}"
+                th:with="av=${#lists.size(availableStock.?[product.id == __${p.id}__])}, co=${#lists.size(commissionedStock.?[product.id == __${p.id}__])}">
+              <th scope="row" th:text="${p.name} + (${!#strings.isEmpty(p.variant)} ? ' (' + ${p.variant} + ')' : '')">Nome</th>
+              <td class="num" th:text="${av}">0</td>
+              <td class="num" th:text="${co}">0</td>
+              <td><span th:replace="~{fragments/layout :: availability(${av})}"></span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
