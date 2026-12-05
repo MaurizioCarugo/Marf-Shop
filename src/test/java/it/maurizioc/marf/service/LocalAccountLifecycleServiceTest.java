@@ -99,8 +99,9 @@ class LocalAccountLifecycleServiceTest {
         ArgumentCaptor<SimpleMailMessage> mailCaptor = ArgumentCaptor.forClass(SimpleMailMessage.class);
         verify(mailSender).send(mailCaptor.capture());
         assertEquals("person@example.test", mailCaptor.getValue().getTo()[0]);
-        String rawToken = mailCaptor.getValue().getText().substring(
-                mailCaptor.getValue().getText().lastIndexOf("\n\n") + 2).trim();
+        String mailText = mailCaptor.getValue().getText();
+        assertTrue(mailText.contains("http://localhost:8080/account/verify?token="));
+        String rawToken = mailText.substring(mailText.lastIndexOf("?token=") + "?token=".length()).trim();
         assertNotEquals(rawToken, savedToken.getTokenHash());
         assertEquals(hash(rawToken), savedToken.getTokenHash());
         assertTrue(savedToken.getExpiresAt().isAfter(savedToken.getCreatedAt()));
@@ -195,7 +196,9 @@ class LocalAccountLifecycleServiceTest {
         AccountActionToken token = tokenCaptor.getValue();
         assertEquals(AccountActionTokenPurpose.PASSWORD_RESET, token.getPurpose());
         assertEquals(token.getCreatedAt().plusMinutes(30), token.getExpiresAt());
-        verify(mailSender).send(any(SimpleMailMessage.class));
+        ArgumentCaptor<SimpleMailMessage> mailCaptor = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mailSender).send(mailCaptor.capture());
+        assertTrue(mailCaptor.getValue().getText().contains("http://localhost:8080/password-reset?token="));
     }
 
     @Test

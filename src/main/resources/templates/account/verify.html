@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Verifica email')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main id="contenuto" class="container">
+  <div class="login">
+    <h1>Verifica la tua email</h1>
+    <p>Apri il link ricevuto via email o incolla qui il token di verifica.</p>
+    <form th:action="@{/account/verify}" th:object="${tokenForm}" method="post">
+      <div class="field">
+        <label for="token">Token di verifica</label>
+        <input id="token" type="text" th:field="*{token}" autocomplete="one-time-code" required>
+        <small class="notice-danger" th:if="${#fields.hasErrors('token')}" th:errors="*{token}">Token non valido.</small>
+      </div>
+      <button class="btn" type="submit">Verifica email</button>
+    </form>
+    <p class="muted"><a th:href="@{/login}">Torna all'accesso</a></p>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -1,6 +1,7 @@
 package it.maurizioc.marf.service;
 
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
@@ -15,6 +16,9 @@ import lombok.Setter;
 @Setter
 @ConfigurationProperties(prefix = "marf.auth")
 public class AuthFlowProperties {
+
+    @NotBlank
+    private String publicBaseUrl = "http://localhost:8080";
 
     @Min(1)
     private long verificationTokenTtlHours = 24;

@@ -12,6 +12,13 @@ services:
       - "3307:3306"
     volumes:
       - mysql_data:/var/lib/mysql
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: mailpit_marf
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
 
 volumes:
   mysql_data:

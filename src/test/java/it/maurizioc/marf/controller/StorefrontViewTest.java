@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
@@ -39,6 +40,7 @@ import it.maurizioc.marf.service.StockService;
 import it.maurizioc.marf.service.WishlistService;
 
 @WebMvcTest(controllers = {
+        HomeController.class,
         CatalogController.class,
         BasketController.class,
         CommissionController.class,
@@ -68,6 +70,13 @@ class StorefrontViewTest {
 
     @Autowired
     private AuthenticatedUserService authenticatedUserService;
+
+    @Test
+    void homeRedirectsToCatalog() throws Exception {
+        mockMvc.perform(get("/"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", "/catalog"));
+    }
 
     @Test
     void catalogIndexAndProductDetailRender() throws Exception {

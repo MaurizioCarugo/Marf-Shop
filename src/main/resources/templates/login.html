@@ -10,14 +10,19 @@
     <h1>Accedi</h1>
 
     <div class="notice notice-danger" th:if="${param.error}" role="alert">
-      <strong>Accesso non riuscito.</strong> Controlla nome utente e password e riprova.
+      <strong>Accesso non riuscito.</strong> Controlla email e password e riprova.
     </div>
     <div class="notice notice-ok" th:if="${param.logout}" role="status">Hai effettuato l'uscita.</div>
+    <div class="notice notice-ok" th:if="${registrationSubmitted}" role="status">
+      Se l'indirizzo può essere registrato, riceverai le istruzioni per verificarlo.
+    </div>
+    <div class="notice notice-ok" th:if="${emailVerified}" role="status">Email verificata. Ora puoi accedere.</div>
+    <div class="notice notice-ok" th:if="${passwordReset}" role="status">Password aggiornata. Ora puoi accedere.</div>
 
     <form th:action="@{/login}" method="post">
       <div class="field">
-        <label for="username">Nome utente</label>
-        <input id="username" name="username" type="text" autocomplete="username" autofocus required>
+        <label for="username">Email</label>
+        <input id="username" name="username" type="email" autocomplete="username" autofocus required>
       </div>
       <div class="field">
         <label for="password">Password</label>
@@ -30,6 +35,9 @@
       <div class="divider">oppure</div>
       <a class="btn btn-secondary" th:href="@{/oauth2/authorization/google}">Accedi con Google</a>
     </th:block>
+    <p class="muted"><a th:href="@{/register}">Crea un account</a></p>
+    <p class="muted"><a th:href="@{/account/verify}">Verifica l'email</a> ·
+      <a th:href="@{/password-reset}">Hai dimenticato la password?</a></p>
   </div>
 </main>
 

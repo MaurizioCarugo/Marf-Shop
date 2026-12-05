@@ -177,12 +177,12 @@ public class LocalAccountLifecycleService {
         message.setTo(user.getEmail());
         if (purpose == AccountActionTokenPurpose.EMAIL_VERIFICATION) {
             message.setSubject("Conferma il tuo account Marf Shop");
-            message.setText("Per confermare l'indirizzo email, invia una richiesta POST a "
-                    + "/api/auth/verify-email con questo token:\n\n" + rawToken);
+            message.setText("Per confermare l'indirizzo email, apri questo link:\n\n"
+                    + accountActionUrl("/account/verify", rawToken));
         } else {
             message.setSubject("Reimposta la password Marf Shop");
-            message.setText("Per reimpostare la password, invia una richiesta POST a "
-                    + "/api/auth/password-reset/confirm con questo token e la nuova password:\n\n" + rawToken);
+            message.setText("Per reimpostare la password, apri questo link:\n\n"
+                    + accountActionUrl("/password-reset", rawToken));
         }
         try {
             mailSender.send(message);
@@ -190,6 +190,11 @@ public class LocalAccountLifecycleService {
             LOGGER.error("Could not send {} email for local account id {}",
                     purpose, user.getId(), exception);
         }
+    }
+
+    private String accountActionUrl(String path, String token) {
+        String baseUrl = authFlowProperties.getPublicBaseUrl().replaceAll("/+$", "");
+        return baseUrl + path + "?token=" + token;
     }
 
     private String generateToken() {

@@ -1,10 +1,10 @@
 -- 1. Creazione del database
-CREATE DATABASE IF NOT EXISTS marf 
+CREATE DATABASE IF NOT EXISTS marf_shop
 CHARACTER SET utf8mb4 
 COLLATE utf8mb4_unicode_ci;
 
 -- 2. Selezione del database
-USE marf;
+USE marf_shop;
 
 -- 3. Tabella user (Supporto login Locale e Google OAuth2)
 CREATE TABLE user (

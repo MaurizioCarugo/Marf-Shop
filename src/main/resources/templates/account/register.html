@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Crea account')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main id="contenuto" class="container">
+  <div class="login">
+    <h1>Crea un account</h1>
+    <p>Ti invieremo un link per verificare il tuo indirizzo email prima del primo accesso.</p>
+    <form th:action="@{/register}" th:object="${registration}" method="post">
+      <div class="field">
+        <label for="name">Nome</label>
+        <input id="name" type="text" th:field="*{name}" autocomplete="name" maxlength="255" required>
+        <small class="notice-danger" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">Nome non valido.</small>
+      </div>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" type="email" th:field="*{email}" autocomplete="email" maxlength="255" required>
+        <small class="notice-danger" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">Email non valida.</small>
+      </div>
+      <div class="field">
+        <label for="password">Password (almeno 12 caratteri)</label>
+        <input id="password" type="password" th:field="*{password}" autocomplete="new-password" minlength="12" maxlength="72" required>
+        <small class="notice-danger" th:if="${#fields.hasErrors('password')}" th:errors="*{password}">Password non valida.</small>
+      </div>
+      <button class="btn" type="submit">Registrati</button>
+    </form>
+    <p class="muted"><a th:href="@{/login}">Torna all'accesso</a></p>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

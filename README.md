@@ -39,7 +39,8 @@ MVC tests.
 
 ### Commissions
 
-- Request custom commissions for customizable products.
+- Request commissions for any product; the customizable flag is descriptive and
+  does not prevent commission requests.
 - Create commission stock linked to the submitted order item.
 - Limit the active commission queue to five slots.
 - Block commission requests when the queue is full.
@@ -97,6 +98,7 @@ breaks are escaped.
 
 | Area | Route | Access |
 | --- | --- | --- |
+| Home | `/` (redirects to `/catalog`) | Public |
 | Catalog | `/catalog` | Public |
 | Product detail | `/catalog/{productId}` | Public |
 | Basket | `/basket` | Authenticated |
@@ -106,6 +108,9 @@ breaks are escaped.
 | Administration | `/admin` | `ROLE_ADMIN` |
 | Administrative CSV reports | `/admin/reports/{orders,sales,stock}.csv` | `ROLE_ADMIN` |
 | Local login | `/login` | Public |
+| Browser registration | `GET/POST /register` | Public, CSRF protected |
+| Browser email verification | `GET /account/verify?token=...`, `POST /account/verify` | Public, CSRF protected |
+| Browser password reset | `GET /password-reset`, `POST /password-reset/request`, `POST /password-reset/confirm` | Public, CSRF protected |
 | Local registration | `POST /api/auth/register` | Public, CSRF protected |
 | Email verification | `POST /api/auth/verify-email` | Public, CSRF protected |
 | Password reset request | `POST /api/auth/password-reset/request` | Public, CSRF protected |
@@ -131,9 +136,8 @@ Main entities:
 - `AccountActionToken`: hashed, expiring email-verification and password-reset tokens.
 - `CommissionQueueLock`: database row used to serialize commission queue operations.
 
-`CREAZIONE DATABASE.sql` contains a reference SQL schema. It creates the database
-named `marf`, while the application configuration uses `marf_shop` by default.
-Use only the database name that matches `spring.datasource.url`.
+`CREAZIONE DATABASE.sql`, Docker Compose and the default application
+configuration all use the database `marf_shop`.
 
 ## Prerequisites
 
@@ -143,7 +147,7 @@ Use only the database name that matches `spring.datasource.url`.
 
 ## Getting started
 
-### 1. Start MySQL
+### 1. Start MySQL and local email capture
 
 From the repository root:
 
@@ -152,13 +156,15 @@ docker compose up -d
 docker compose ps
 ```
 
-This starts `mysql_marf_db` with:
+This starts `mysql_marf_db` and Mailpit:
 
 - Host port: `3307`
 - Database: `marf_shop`
 - Application user: `shop_user`
 - Application password: `shop_password`
 - Persistent Docker volume: `mysql_data`
+- Mailpit SMTP: `localhost:1025`
+- Mailpit inbox: <http://localhost:8025>
 
 For a fresh MySQL volume, JPA creates or updates the application tables when the
 Spring application starts.
@@ -178,6 +184,10 @@ Linux/macOS or Git Bash:
 ```
 
 Open <http://localhost:8080>.
+Use JDK 21 and launch the Maven project with the wrapper above (or Maven's
+`spring-boot:run` goal in VS Code). The Java extension's direct **Run Java**
+action can use an incomplete JDT classpath before Maven dependencies have been
+imported, producing `SpringApplication cannot be resolved`.
 
 The default local MySQL URL is:
 
@@ -215,7 +225,7 @@ the application container refers to that container, running the JAR container
 with the default datasource settings requires a networked datasource override
 that targets the MySQL service or host address.
 
-For local development, `docker compose up -d` currently provides MySQL only;
+For local development, `docker compose up -d` provides MySQL and Mailpit;
 Spring Boot is run with Maven on the host.
 
 ## Authentication
@@ -225,8 +235,9 @@ The application supports local authentication and Google OpenID Connect.
 ### Local accounts
 
 - Passwords are stored with BCrypt.
-- New local accounts can register using the API below and must verify their
-  email address before local sign-in is enabled.
+- New local accounts can register at `/register` and must verify their email
+  address before local sign-in is enabled. Verification and password-reset
+  links open browser forms.
 - Registrations always receive `ROLE_USER`; the public API cannot create
   administrator accounts.
 - A local account must use `provider=LOCAL` and a role of `ROLE_USER` or
@@ -237,11 +248,19 @@ The application supports local authentication and Google OpenID Connect.
 
 The role `ROLE_ADMIN` is required for all routes below `/admin`.
 
+To grant the first administrator, register and verify a local account, then run
+this statement as a database administrator, replacing the email address:
+
+```sql
+USE marf_shop;
+UPDATE `user` SET role = 'ROLE_ADMIN' WHERE email = 'admin@example.test';
+```
+
 ### Registration and password reset API
 
-These are JSON endpoints; no HTML pages are included. POST requests remain
-protected by Spring Security CSRF, so browser clients must send a valid CSRF
-token.
+Browser forms are available at `/register`, `/account/verify` and
+`/password-reset`. The JSON endpoints below remain available to API clients.
+POST requests are protected by Spring Security CSRF.
 
 Register with `POST /api/auth/register`:
 
@@ -250,7 +269,8 @@ Register with `POST /api/auth/register`:
 ```
 
 The API responds with HTTP 202 and a generic message. If the address is new, it
-sends a verification token by email. Submit it to `POST /api/auth/verify-email`:
+sends a browser verification link by email. API clients can instead submit the
+token to `POST /api/auth/verify-email`:
 
 ```json
 {"token":"token-from-email"}
@@ -346,8 +366,10 @@ SMTP_AUTH
 SMTP_STARTTLS_ENABLE
 ```
 
-By default, the application attempts to use `localhost:25`. Failed sends are
-retried every 60 seconds, up to five attempts. Override these defaults with
+By default, the application sends through local Mailpit at `localhost:1025`;
+view captured messages at <http://localhost:8025>. Override the host and port
+with `SMTP_HOST` and `SMTP_PORT` to use another SMTP server. Failed restock
+notification sends are retried every 60 seconds, up to five attempts. Override these defaults with
 `NOTIFICATION_RETRY_INTERVAL_MS` and `NOTIFICATION_MAX_ATTEMPTS`. A request is
 marked as notified only after the email sender accepts it; SMTP cannot guarantee
 exactly-once delivery if the database update fails after a successful send.
@@ -357,7 +379,7 @@ exactly-once delivery if the database update fails after a successful send.
 ```text
 src/main/java/it/maurizioc/marf
 ├── config        Spring Security configuration
-├── controller    Web routes and request handling
+├── controller    Web routes, account pages and request handling
 ├── model         JPA entities and order status
 ├── repository    Spring Data JPA repositories
 └── service       Commerce, stock and authentication business logic
@@ -370,6 +392,7 @@ src/main/resources
 │   └── js
 └── templates
     ├── admin
+    ├── account
     ├── basket
     ├── catalog
     ├── commissions
